@@ -40,6 +40,7 @@ el('title').textContent=document.title=plan.title+' 실내 약도';
 svg.setAttribute('aria-label',document.title);
 place.add(new Option('전체 보기',''));
 plan.places.forEach(([name],i)=>place.add(new Option(name,i)));
+const boardIndex=plan.places.findIndex(([name])=>name.includes('안내판'));
 let topView=false;
 const ext=axis=>plan.base.map(p=>p[axis]);
 const center=[0,1].map(i=>(Math.min(...ext(i))+Math.max(...ext(i)))/2);
@@ -61,13 +62,25 @@ function draw(){
  const active=place.value;
  plan.places.forEach(([name,x,y],i)=>{
   const [u,v]=point([x,y]), on=active===String(i);
+  if(i===boardIndex)out+='<circle cx="'+u+'" cy="'+v+'" r="10" fill="white" stroke="#1763a6" stroke-width="3"/>';
   out+='<g data-place="'+i+'" style="cursor:pointer"><title>'+name+'</title><circle cx="'+u+'" cy="'+v+'" r="13" fill="transparent"/><circle cx="'+u+'" cy="'+v+'" r="'+(on?7:4)+'" stroke="white" stroke-width="2" fill="'+(on?'#d26922':'#08734e')+'"/></g>';
  });
  plan.places.forEach(([name,x,y],i)=>{
-  if(active!==String(i)&&!(active===''&&i<2))return;
+  if(active!==String(i)&&i!==boardIndex&&!(active===''&&i<2))return;
   const [u,v]=point([x,y]);out+='<text class="label" x="'+Math.min(580,Math.max(120,u))+'" y="'+(v-12)+'" pointer-events="none">'+name+'</text>';
  });
- svg.innerHTML=out;el('picked').textContent=active===''?'시설을 선택하면 위치가 강조됩니다.':plan.places[Number(active)][0];
+ svg.innerHTML=out;
+ const board=plan.places[boardIndex];
+ let guide='파란 고리는 현장 안내판 위치입니다. 찾으려는 시설을 선택하세요.';
+ if(active===String(boardIndex))guide='파란 고리가 현장 안내판 위치입니다.';
+ else if(active!==''){
+   const [name,x,y]=plan.places[Number(active)];
+   const [bx,by]=point(board.slice(1)),[px,py]=point([x,y]);
+   const directions=['오른쪽','오른쪽 아래','아래','왼쪽 아래','왼쪽','왼쪽 위','위','오른쪽 위'];
+   const direction=directions[(Math.round(Math.atan2(py-by,px-bx)/(Math.PI/4))+8)%8];
+   guide='현재 화면 기준, 안내판에서 '+direction+'에 '+name+' 시설이 있습니다. 주황색 점으로 표시됩니다.';
+ }
+ if(el('picked').textContent!==guide)el('picked').textContent=guide;
  el('view').textContent=topView?'입체로 보기':'위에서 보기';
 }
 angle.oninput=place.onchange=draw;
