@@ -8,7 +8,23 @@ const plans={
    ['안내도 오른쪽 아래 계단',635,907,24,33]
   ],
   base:[[171,391],[675,419],[650,935],[566,940],[556,967],[419,945],[209,931],[210,911],[166,905]],
+  // Floor areas follow the inside faces of the partitions on the W7 board.
+  areas:[
+   {name:'학생종합서비스센터',fill:'#d8ede3',points:[[235,507],[261,507],[261,578],[400,585],[463,590],[578,598],[581,526],[602,527],[600,624],[605,624],[607,530],[667,534],[657,715],[597,713],[596,706],[573,704],[569,736],[554,736],[552,754],[278,738],[274,716],[259,710],[258,646],[235,642]]},
+   {name:'안내실',fill:'#d5e6f1',points:[[491,410],[536,415],[535,471],[491,468]]},
+   {fill:'#f8eddd',points:[[354,404],[490,410],[490,492],[630,500],[627,522],[488,518],[486,530],[463,529],[463,587],[400,583],[400,514],[171,502],[173,487],[354,483]]},
+   {fill:'#efdfc3',points:[[352,511],[400,514],[399,582],[352,582]]},
+   {fill:'#efdfc3',points:[[169,842],[213,844],[213,909],[168,907]]},
+   {fill:'#efdfc3',points:[[587,866],[650,870],[648,936],[587,931]]}
+  ],
   walls:[
+   [[356,404],[489,410]],[[400,584],[463,590]],[[234,642],[258,644]],[[462,519],[463,529]],
+   [[198,392],[198,416],[214,417],[214,429],[221,430]],
+   [[639,438],[657,439],[657,456],[669,457]],
+   [[463,557],[486,558]],[[198,778],[198,811]],
+   [[300,919],[300,947]],[[324,921],[324,948]],[[412,926],[411,951]],
+   [[490,930],[521,933],[521,960]],[[524,933],[559,936],[558,960],[522,959]],
+   [[587,866],[607,867],[606,889],[587,888]],
    [[172,390],[220,392],[220,438],[173,438],[173,485],[219,487],[219,396],[307,401],[308,478],[225,474]],
    [[310,400],[356,403],[355,483],[311,479]],[[490,410],[536,415],[535,493],[490,490],[490,410]],[[493,469],[536,471]],
    [[538,416],[629,420],[626,499],[542,494]],[[630,420],[674,421],[670,519],[629,516],[630,420]],[[629,472],[670,473]],
@@ -50,6 +66,16 @@ const el=id=>document.getElementById(id),svg=el('scene'),place=el('place');
 el('title').textContent=document.title=plan.title+' 실내 약도';
 svg.setAttribute('aria-label',document.title);
 
+if(plan.areas){
+ const key=document.createElement('div');
+ key.className='legend area-key';
+ for(const [label,fill] of [['학생종합서비스센터',plan.areas[0].fill],['안내실',plan.areas[1].fill],['중앙 복도',plan.areas[2].fill],['계단실',plan.areas[3].fill]]){
+  const item=document.createElement('span');
+  item.innerHTML='<i style="background:'+fill+'"></i>'+label;
+  key.append(item);
+ }
+ svg.after(key);
+}
 const locations=[...plan.places,...plan.stairs];
 place.add(new Option('전체 보기',''));
 locations.forEach(([name],i)=>place.add(new Option(name,i)));
@@ -101,6 +127,12 @@ function point([x,y]){
 function draw(){
  const outline=plan.base.map(p=>point(p).join(',')).join(' ');
  let out='<polygon points="'+outline+'" fill="#faf7ef" stroke="#81968c" stroke-width="2"/>';
+ for(const area of plan.areas||[]){
+  const points=area.points.map(p=>point(p).join(',')).join(' ');
+  const index=area.name?locations.findIndex(([name])=>name===area.name):-1;
+  const target=index>=0?' data-area="'+index+'" style="cursor:pointer"':'';
+  out+='<polygon points="'+points+'" fill="'+(index>=0 && place.value===String(index)?'#ffdfa4':area.fill)+'"'+target+'/>';
+ }
  for(const wall of plan.walls){
   const line=wall.map(p=>point(p).join(',')).join(' ');
   out+='<polyline points="'+line+'" fill="none" stroke="#496657" stroke-width="2.4" stroke-linejoin="round"/>';
@@ -163,7 +195,7 @@ function draw(){
 }
 place.onchange=draw;
 svg.onclick=e=>{
- const marker=e.target.closest('[data-place]');
- if(marker){place.value=marker.dataset.place;draw();}
+ const marker=e.target.closest('[data-place],[data-area]');
+ if(marker){place.value=marker.dataset.place??marker.dataset.area;draw();}
 };
 draw();
