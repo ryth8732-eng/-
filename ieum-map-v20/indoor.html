@@ -2,8 +2,8 @@
 <title>우송대학교 실내 약도</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf3ef;color:#17372c;font:16px system-ui,sans-serif}main{max-width:960px;margin:auto;padding:clamp(14px,4vw,40px)}header,footer,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between}h1{font-size:clamp(22px,4vw,36px);margin:.4em 0}a{color:#126842}section{background:white;border:1px solid #c9d9cf;border-radius:18px;overflow:hidden}svg{display:block;width:100%;height:clamp(280px,55vh,540px);background:radial-gradient(ellipse,#f6fbf7,#e2ece5);touch-action:pan-y;cursor:grab}svg:active{cursor:grabbing}.tools{padding:14px}button,select{font:inherit;border:1px solid #bfd0c6;border-radius:8px;background:white;padding:8px;color:inherit}input{vertical-align:middle;width:100px}footer{font-size:14px;color:#445c50;line-height:1.6}label{white-space:nowrap}#picked{font-weight:650;color:#065c42}.label{paint-order:stroke;stroke:white;stroke-width:4;stroke-linejoin:round;font-size:13px;font-weight:700;fill:#183d31;text-anchor:middle}
-</style><main><header><h1 id="title"></h1><a href="./">캠퍼스 지도</a></header>
+.legend{display:flex;gap:18px;padding:10px 14px 0;font-size:14px}.legend span{display:flex;align-items:center;gap:6px}.wall{width:22px;border-top:4px solid #436a56}.door{color:#672888;background:#fff7ff;border:1px dashed #794094;border-radius:3px;text-align:center;width:22px;line-height:18px}</style><main><header><h1 id="title"></h1><a href="./">캠퍼스 지도</a></header>
 <section><svg id="scene" viewBox="0 0 700 460" role="img"></svg>
-<div class="tools"><label>시설·출입문 <select id="place"></select></label><label>회전 <input id="angle" type="range" min="-180" max="180" value="-15"></label><button id="view">위에서 보기</button><button id="reset">초기화</button></div></section>
-<footer><p id="picked" aria-live="polite"></p><p>보라색 문 기호는 현장 도면에서 판독한 출입문 위치입니다. 현장 안내판 사진을 바탕으로 그린 약도입니다. 벽 높이와 거리는 개략적으로 표현했습니다.</p></footer></main>
-<script src="indoor.js"></script></html>
+<div class="legend"><span><b class="wall"></b>벽</span><span><b class="door">◜</b>출입문</span></div><div class="tools"><label>시설·출입문 <select id="place"></select></label><label>회전 <input id="angle" type="range" min="-180" max="180" value="-15"></label><button id="view">위에서 보기</button><button id="reset">초기화</button></div></section>
+<footer><p id="picked" aria-live="polite"></p><p>보라색 문 기호는 현장 도면에서 판독한 출입문 위치입니다. 호는 문을 구분하는 기호이며 실제 개폐 방향은 현장에서 확인하세요. 현장 안내판 사진을 바탕으로 그린 약도입니다. 벽 높이와 거리는 개략적으로 표현했습니다.</p></footer></main>
+<script src="indoor.js?v=door-icons-1"></script></html>

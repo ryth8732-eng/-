@@ -55,6 +55,39 @@ const boardIndex=plan.places.findIndex(([name])=>name.includes('안내판'));
 let topView=false;
 const ext=axis=>plan.base.map(p=>p[axis]);
 const center=[0,1].map(i=>(Math.min(...ext(i))+Math.max(...ext(i)))/2);
+const glyphs={
+ service:'M2 15h20 M5 15v5m14-5v5 M8 12q4-6 8 0 M14 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ info:'M12 10v8m-3 0h6 M12 6v1',
+ lift:'M3 4h18v16H3z M8 16V8m-3 3 3-3 3 3 M16 8v8m-3-3 3 3 3-3',
+ wc:'M8 4v1m8-1v1 M5 12V8h6v4m-4-2v10m2-10v10 M16 8l-3 7h6z M15 15v5m2-5v5',
+ accessible:'M11 3v1m-1 3 1 6h5l3 5 2-1 M8 10a6 6 0 1 0 7 8 M10 9h6',
+ board:'M3 4h18v13H3z M8 17v4m8-4v4 M7 8h10m-10 4h6',
+ parking:'M8 20V4h5a5 5 0 0 1 0 10H8',
+ cook:'M5 3v6q2 4 5 0V3 M7.5 3v17 M18 20V3q-5 3-4 11h4',
+ bread:'M5 12c-5-2-3-8 2-8h10c5 0 7 6 2 8v7H5z M9 8l1 3m4-3 1 3'
+};
+function facilityType(name){
+ if(name.includes('안내판'))return 'board';
+ if(name.includes('승강기'))return 'lift';
+ if(name.includes('장애인'))return 'accessible';
+ if(name.includes('화장실'))return 'wc';
+ if(name.includes('주차장'))return 'parking';
+ if(name.includes('조리'))return 'cook';
+ if(/베이커리|제빵/.test(name))return 'bread';
+ return name==='안내실'?'info':'service';
+}
+// Remove only the section of each wall inside a mapped doorway.
+function openWall(p,q,door){
+ const [,x,y]=door, dx=q[0]-p[0],dy=q[1]-p[1], length=dx*dx+dy*dy;
+ if(!length)return [];
+ const t=((x-p[0])*dx+(y-p[1])*dy)/length;
+ const distance=Math.hypot(p[0]+t*dx-x,p[1]+t*dy-y);
+ if(distance>=13)return [[p,q]];
+ const span=Math.sqrt((169-distance*distance)/length);
+ const at=n=>[p[0]+n*dx,p[1]+n*dy];
+ return [[0,Math.min(1,t-span)],[Math.max(0,t+span),1]]
+  .filter(([a,b])=>b>a).map(([a,b])=>[at(a),at(b)]);
+}
 function draw(){
  const a=Number(angle.value)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
  function ground([x,y]){x-=center[0];y-=center[1];return [x*c-y*s,x*s+y*c]}
@@ -64,32 +97,45 @@ function draw(){
  function point(p,h=0){const [x,y]=ground(p);return [350+x*scale,236+y*scale*tilt-h]}
  function face(pts,fill,stroke){return '<polygon points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-linejoin="round"/>'}
  let out=face(plan.base.map(p=>point(p)),'#faf6e9','#b4baa9');
- const edges=plan.walls.flatMap(line=>line.slice(1).map((q,i)=>[line[i],q])).sort(([p,q],[r,t])=>ground(p)[1]+ground(q)[1]-ground(r)[1]-ground(t)[1]);
+ const edges=plan.walls.flatMap(line=>line.slice(1).flatMap((q,i)=>plan.doors.reduce((parts,door)=>parts.flatMap(([p,r])=>openWall(p,r,door)),[[line[i],q]]))).sort(([p,q],[r,t])=>ground(p)[1]+ground(q)[1]-ground(r)[1]-ground(t)[1]);
  for(const [p,q] of edges){
   out+=face([point(p),point(q),point(q,height),point(p,height)],'#a8c0b0','#668978');
   const [x,y]=point(p,height),[u,v]=point(q,height);
   out+='<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#436a56" stroke-width="2.4"/>';
  }
  const active=place.value;
+ const markers=locations.map(([,x,y])=>point([x,y]));
+ // Keep the tower entrance and the adjacent board individually selectable.
+ if(plan===plans.W13){
+  const [x,y]=markers[boardIndex];
+  markers[boardIndex]=[x+24,y+21];
+  out+='<path d="M'+x+' '+y+'l24 21" stroke="#1763a6" stroke-width="2"/>';
+ }
  locations.forEach(([name,x,y],i)=>{
-  const [u,v]=point([x,y]), on=active===String(i);
+  const [u,v]=markers[i], on=active===String(i);
+  const group='<g data-place="'+i+'" transform="translate('+u+' '+v+')" style="cursor:pointer"><title>'+name+'</title>';
   if(i>=doorStart){
-   const associated=plan.doors[i-doorStart][3];
-   const highlight=on || (associated && plan.places[Number(active)]?.[0]===associated && active!=='');
-   out+='<g data-place="'+i+'" transform="translate('+u+' '+v+')" style="cursor:pointer"><title>'+name+'</title><rect x="-10" y="-12" width="20" height="24" rx="4" fill="'+(highlight?'#f9d397':'#fff')+'" stroke="#664389"/><path d="M-5 7V-7H5V7 M-5 -7L1 -4V8L-5 6" fill="none" stroke="#664389" stroke-width="1.7"/></g>';
+   const linked=active!=='' && plan.doors[i-doorStart][3]===locations[Number(active)][0];
+   const double=name.includes('양개문');
+   // Schematic door symbol follows the projected wall tangent. The arch
+   // identifies a door and does not encode its real swing direction.
+   const [rx,ry]=point([x+15,y+(double?1:-3)]);
+   const rotation=Math.atan2(ry-v,rx-u)*180/Math.PI;
+   const symbol=double?'M-12 2v-12a12 12 0 0 1 12 12 12 12 0 0 1 12-12V2':'M-10 3v-18A18 18 0 0 1 8 3';
+   out+=group+'<g transform="rotate('+rotation+')"><rect x="-15" y="-17" width="30" height="24" rx="4" fill="'+(on||linked?'#ffda97':'#fff7ff')+'" stroke="#794094" stroke-dasharray="2 3"/><path d="'+symbol+'" stroke="#672888" stroke-width="2.5" fill="none"/></g></g>';
    return;
   }
-  if(i===boardIndex)out+='<circle cx="'+u+'" cy="'+v+'" r="10" fill="white" stroke="#1763a6" stroke-width="3"/>';
-  out+='<g data-place="'+i+'" style="cursor:pointer"><title>'+name+'</title><circle cx="'+u+'" cy="'+v+'" r="13" fill="transparent"/><circle cx="'+u+'" cy="'+v+'" r="'+(on?7:4)+'" stroke="white" stroke-width="2" fill="'+(on?'#d26922':'#08734e')+'"/></g>';
+  const color=i===boardIndex?'#1763a6':'#126449';
+  out+=group+'<circle r="12" fill="'+(on?'#ffda97':'white')+'" stroke="'+color+'" stroke-width="2"/><path transform="translate(-9,-9) scale(.75)" d="'+glyphs[facilityType(name)]+'" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>';
  });
- locations.forEach(([name,x,y],i)=>{
-  if(active!==String(i)&&i!==boardIndex&&!(active===''&&i<2))return;
-  const [u,v]=point([x,y]);out+='<text class="label" x="'+Math.min(580,Math.max(120,u))+'" y="'+(v-12)+'" pointer-events="none">'+name+'</text>';
- });
+ if(active!==''){
+  const [u,v]=markers[Number(active)];
+  out+='<text class="label" x="'+Math.min(580,Math.max(120,u))+'" y="'+(v-22)+'" pointer-events="none">'+locations[Number(active)][0]+'</text>';
+ }
  svg.innerHTML=out;
  const board=plan.places[boardIndex];
- let guide='파란 고리는 현장 안내판 위치입니다. 찾으려는 시설을 선택하세요.';
- if(active===String(boardIndex))guide='파란 고리가 현장 안내판 위치입니다.';
+ let guide='파란 안내판 아이콘는 현장 안내판 위치입니다. 찾으려는 시설을 선택하세요.';
+ if(active===String(boardIndex))guide='파란 안내판 아이콘가 현장 안내판 위치입니다.';
  else if(active!==''){
    const [name,x,y]=locations[Number(active)];
    const [bx,by]=point(board.slice(1)),[px,py]=point([x,y]);
