@@ -92,9 +92,11 @@ el('legend').innerHTML=[...new Set(locations.map(([name])=>facilityType(name)))]
  return '<span style="color:'+color+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icon(type)+'</svg>'+label+'</span>';
 }).join('');
 // Keep the orientation of the photographed floor directory.
-const scale=Math.min(...[620,380].map((span,i)=>span/(Math.max(...ext(i))-Math.min(...ext(i)))));
+const [mapWidth,mapHeight]=plan===plans.W7?[490,560]:[700,460];
+svg.setAttribute('viewBox',[0,0,mapWidth,mapHeight].join(' '));
+const scale=Math.min(...[mapWidth-80,mapHeight-80].map((span,i)=>span/(Math.max(...ext(i))-Math.min(...ext(i)))));
 function point([x,y]){
- return [350+(x-center[0])*scale,230+(y-center[1])*scale];
+ return [mapWidth/2+(x-center[0])*scale,mapHeight/2+(y-center[1])*scale];
 }
 function draw(){
  const outline=plan.base.map(p=>point(p).join(',')).join(' ');
@@ -125,7 +127,7 @@ function draw(){
     const theta=(k/6-.5)*Math.PI;
     u=anchorX+ring*(radius+9)*Math.cos(theta);
     v=anchorY+ring*(radius+9)*Math.sin(theta);
-    if(u<radius||u>700-radius||v<radius||v>460-radius)continue;
+    if(u<radius||u>mapWidth-radius||v<radius||v>mapHeight-radius)continue;
     if(markers.every(([mx,my])=>Math.hypot(mx-u,my-v)>=2*radius+2)){found=true;break;}
    }
   }
@@ -135,9 +137,16 @@ function draw(){
   }
   out+='<g data-place="'+i+'" transform="translate('+u+' '+v+')" style="cursor:pointer;color:'+color+'"><title>'+name+'</title><circle r="'+radius+'" fill="'+(active===String(i)?'#ffe1a2':'white')+'" stroke="currentColor" stroke-width="2"/><g transform="scale('+radius/15+') translate(-12,-12)">'+icon(type)+'</g></g>';
  });
+ if(active==='' && plan===plans.W7){
+  for(const [i,[name]] of locations.entries()){
+   if(!['service','info'].includes(facilityType(name)))continue;
+   const [x,y]=markers[i];
+   out+='<text class="label" x="'+x+'" y="'+(y+radius+16)+'" pointer-events="none">'+name+'</text>';
+  }
+ }
  if(active!==''){
   const [u,v]=markers[Number(active)];
-  out+='<text class="label" x="'+Math.min(580,Math.max(120,u))+'" y="'+(v-22)+'" pointer-events="none">'+locations[Number(active)][0]+'</text>';
+  out+='<text class="label" x="'+Math.min(mapWidth-120,Math.max(120,u))+'" y="'+(v-22)+'" pointer-events="none">'+locations[Number(active)][0]+'</text>';
  }
  svg.innerHTML=out;
  const board=plan.places[boardIndex];
