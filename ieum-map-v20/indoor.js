@@ -33,6 +33,7 @@ const plans={
   places:[['주차장',737,651],['조리실습실 (중앙)',400,625],['조리실습실 (왼쪽)',297,650],['조리실습실 (아래 왼쪽)',377,717],['조리실습실 (아래 오른쪽)',449,725],['K-베이커리 실습실',173,642],['제빵실습실',219,765],['화장실',306,722],['승강기 (출입구 옆)',355,870],['승강기 (주차장 옆)',612,719],['2층 출입구 앞 안내판',424,905]]
  }
 };
+if(window.frameElement)document.querySelector('header a').hidden=true;
 const plan=plans[new URLSearchParams(location.search).get('b')]||plans.W7;
 const el=id=>document.getElementById(id),svg=el('scene'),angle=el('angle'),place=el('place');
 el('title').textContent=document.title=plan.title+' 실내 약도';

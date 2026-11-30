@@ -222,10 +222,12 @@
   .departmentLinks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.departmentLinks strong{width:100%;font-size:14px}.departmentLinks a{color:#086740;background:#edf6f1;border-radius:8px;padding:7px 9px;font-size:13px;text-decoration:underline}
   .sheet:not([data-pane=info]) #indoorLink,.sheet:not([data-pane=info]) #sParking,.sheet:not([data-pane=info]) #sClassrooms,.sheet:not([data-pane=info]) #sDepartments{display:none}
   .parkingRoute{display:block;width:fit-content;padding:9px 12px;margin:6px 0;background:#08794b;color:white;border-radius:9px;font-weight:650;text-decoration:none}
+#indoorViewer{border:0;border-radius:15px;padding:0;width:min(960px,96vw);max-width:96vw;background:#edf3ef}#indoorViewer::backdrop{background:#18372bb0}#indoorViewer form{text-align:right;padding:8px 14px}#indoorViewer button{padding:8px 16px;border:1px solid #bbccbf;border-radius:8px;background:white}#indoorViewer iframe{display:block;border:none;width:100%;height:76vh;height:76dvh}
 </style>
 </head>
 <body>
 <div id="map"></div>
+<dialog id="indoorViewer" aria-label="3D 실내 약도"><form method="dialog"><button autofocus>닫기</button></form><iframe title="3D 실내 약도"></iframe></dialog>
 
 <div class="top">
   <div class="searchline"><label class="search"><span class="searchIcon" aria-hidden="true"></span><input id="q" type="search" aria-label="학과·시설 검색" autocomplete="off"></label><button id="askCampus" aria-haspopup="dialog" title="AI에게 물어보기">✦ AI</button><button id="settings" aria-expanded="false" aria-controls="options" aria-label="지도 설정">☷</button></div>
@@ -237,7 +239,7 @@
     <button data-c="E"><span class="dot" style="background:var(--E)"></span>동캠</button>
     <button data-c="X"><span class="dot" style="background:var(--X)"></span>캠퍼스 밖</button>
   </div>
-  <div id="options" hidden><span class="gps" id="gps">GPS 찾는 중</span>  <div class="langbar"><select id="appLanguage" aria-label="App language"><option value="ko">🇰🇷 한국어</option><option value="en">🇺🇸 English</option><option value="ja">🇯🇵 日本語</option><option value="zh">🇨🇳 中文</option></select></div>
+  <div id="options" hidden><label><input type="checkbox" id="autoIndoor" checked> <span>도착 시 3D 약도 자동 열기</span></label><span class="gps" id="gps">GPS 찾는 중</span>  <div class="langbar"><select id="appLanguage" aria-label="App language"><option value="ko">🇰🇷 한국어</option><option value="en">🇺🇸 English</option><option value="ja">🇯🇵 日本語</option><option value="zh">🇨🇳 中文</option></select></div>
 <button id="adminBtn">🔒 관리자</button></div>
   <div class="results" id="results" hidden></div>
 </div>
@@ -669,6 +671,20 @@ const layer = L.layerGroup().addTo(map);
 
 const indoorFloors={W7:'1층',W13:'2층'};
 const indoorUrl=code=>'indoor.html?b='+encodeURIComponent(code);
+const autoIndoor=$('autoIndoor'),indoorViewer=$('indoorViewer');
+try{autoIndoor.checked=localStorage.getItem('wsu-auto-indoor')!=='off'}catch(e){}
+autoIndoor.onchange=()=>{
+  try{localStorage.setItem('wsu-auto-indoor',autoIndoor.checked?'on':'off')}catch(e){}
+};
+function showIndoorViewer(url){
+  indoorViewer.querySelector('iframe').src=url;
+  if(!indoorViewer.open)indoorViewer.showModal();
+}
+$('indoorLink').onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();showIndoorViewer(e.currentTarget.href);
+};
+indoorViewer.onclose=()=>indoorViewer.querySelector('iframe').removeAttribute('src');
 let fixAccuracy=Infinity,fixTime=0;
 let me=null, meMarker=null, meCircle=null, follow=true, heading=null;
 let selected=null, target=null, guideLine=null, placing=null, arrived=false;
@@ -1417,11 +1433,11 @@ $('gInfoBtn').onclick=()=>{ if(!target) return; if(target.isPlace){ if(target.pl
 function nearestIdx(pts,p){ let bi=0,bd=Infinity; pts.forEach((q,i)=>{ const d=dist(p,q); if(d<bd){bd=d;bi=i;} }); return [bi,bd]; }
 
 function openIndoorOnArrival(){
-  if(!target || target.driving || !indoorFloors[target.code] || !dest || !me)return false;
+  if(!autoIndoor.checked || !target || target.driving || !indoorFloors[target.code] || !dest || !me)return false;
   if(fixAccuracy>20 || Date.now()-fixTime>15000 || dist(me,dest)>=15)return false;
   const url=indoorUrl(target.code);
   stopGuide();
-  location.assign(url);
+  showIndoorViewer(url);
   return true;
 }
 
@@ -1739,7 +1755,7 @@ const CAMPUS_NAMES={ko:{W:'서캠퍼스',E:'동캠퍼스',X:'캠퍼스 밖'},en:
 let appLang='ko';
 try{appLang=localStorage.getItem(LANG_KEY)||'ko'}catch(e){}
 if(!['ko','en','ja','zh'].includes(appLang))appLang='ko';
-const navLabels={'홈':['Home','ホーム','首页'],'즐겨찾기':['Favorites','お気に入り','收藏'],'안내':['Help','使い方','帮助'],'더보기':['More','その他','更多'],'시설':['Facilities','施設','设施'],'운영시간':['Hours','利用時間','开放时间'],'등록된 운영시간이 없습니다.':['Hours unavailable.','利用時間は未登録です。','暂无开放时间。'],'건물 정보의 ☆를 눌러 즐겨찾기에 추가하세요.':['Tap ☆ in building details to save a favorite.','建物情報の☆でお気に入りに追加できます。','点击建筑详情中的☆即可收藏。']};
+const navLabels={'도착 시 3D 약도 자동 열기':['Open 3D plan on arrival','到着時に3D案内図を開く','到达时自动打开3D地图'],'홈':['Home','ホーム','首页'],'즐겨찾기':['Favorites','お気に入り','收藏'],'안내':['Help','使い方','帮助'],'더보기':['More','その他','更多'],'시설':['Facilities','施設','设施'],'운영시간':['Hours','利用時間','开放时间'],'등록된 운영시간이 없습니다.':['Hours unavailable.','利用時間は未登録です。','暂无开放时间。'],'건물 정보의 ☆를 눌러 즐겨찾기에 추가하세요.':['Tap ☆ in building details to save a favorite.','建物情報の☆でお気に入りに追加できます。','点击建筑详情中的☆即可收藏。']};
 for(const [key,labels] of Object.entries(navLabels))['en','ja','zh'].forEach((lang,i)=>UI_TRANSLATIONS[lang][key]=labels[i]);
 const transBase=new Map();
 const revTranslation={};
