@@ -227,7 +227,7 @@
 </head>
 <body>
 <div id="map"></div>
-<dialog id="indoorViewer" aria-label="3D 실내 약도"><form method="dialog"><button autofocus>닫기</button></form><iframe title="3D 실내 약도"></iframe></dialog>
+<dialog id="indoorViewer" aria-label="실내 약도"><form method="dialog"><button autofocus>닫기</button></form><iframe title="실내 약도"></iframe></dialog>
 
 <div class="top">
   <div class="searchline"><label class="search"><span class="searchIcon" aria-hidden="true"></span><input id="q" type="search" aria-label="학과·시설 검색" autocomplete="off"></label><button id="askCampus" aria-haspopup="dialog" title="AI에게 물어보기">✦ AI</button><button id="settings" aria-expanded="false" aria-controls="options" aria-label="지도 설정">☷</button></div>
@@ -239,7 +239,7 @@
     <button data-c="E"><span class="dot" style="background:var(--E)"></span>동캠</button>
     <button data-c="X"><span class="dot" style="background:var(--X)"></span>캠퍼스 밖</button>
   </div>
-  <div id="options" hidden><label><input type="checkbox" id="autoIndoor" checked> <span>도착 시 3D 약도 자동 열기</span></label><span class="gps" id="gps">GPS 찾는 중</span>  <div class="langbar"><select id="appLanguage" aria-label="App language"><option value="ko">🇰🇷 한국어</option><option value="en">🇺🇸 English</option><option value="ja">🇯🇵 日本語</option><option value="zh">🇨🇳 中文</option></select></div>
+  <div id="options" hidden><label><input type="checkbox" id="autoIndoor" checked> <span>도착 시 실내 약도 자동 열기</span></label><span class="gps" id="gps">GPS 찾는 중</span>  <div class="langbar"><select id="appLanguage" aria-label="App language"><option value="ko">🇰🇷 한국어</option><option value="en">🇺🇸 English</option><option value="ja">🇯🇵 日本語</option><option value="zh">🇨🇳 中文</option></select></div>
 <button id="adminBtn">🔒 관리자</button></div>
   <div class="results" id="results" hidden></div>
 </div>
@@ -1201,7 +1201,7 @@ function openSheet(b){
   $('sDesc').innerHTML=esc(b.sum)+(b.alias?`<small>다른 이름: ${esc(b.alias)}</small>`:''); $('sDesc').hidden=!(b.sum||b.alias);
   const indoor=$('indoorLink');
   indoor.hidden=!indoorFloors[b.code];
-  if(!indoor.hidden){indoor.href=indoorUrl(b.code);indoor.textContent=indoorFloors[b.code]+' 3D 실내 약도 열기';}
+  if(!indoor.hidden){indoor.href=indoorUrl(b.code);indoor.textContent=indoorFloors[b.code]+' 실내 약도 열기';}
   const groups=new Map();
   for(const entry of classrooms[b.code]||[]){
     if(!groups.has(entry.url))groups.set(entry.url,{label:entry.source||'학교 자료',rooms:[]});
@@ -1755,7 +1755,7 @@ const CAMPUS_NAMES={ko:{W:'서캠퍼스',E:'동캠퍼스',X:'캠퍼스 밖'},en:
 let appLang='ko';
 try{appLang=localStorage.getItem(LANG_KEY)||'ko'}catch(e){}
 if(!['ko','en','ja','zh'].includes(appLang))appLang='ko';
-const navLabels={'도착 시 3D 약도 자동 열기':['Open 3D plan on arrival','到着時に3D案内図を開く','到达时自动打开3D地图'],'홈':['Home','ホーム','首页'],'즐겨찾기':['Favorites','お気に入り','收藏'],'안내':['Help','使い方','帮助'],'더보기':['More','その他','更多'],'시설':['Facilities','施設','设施'],'운영시간':['Hours','利用時間','开放时间'],'등록된 운영시간이 없습니다.':['Hours unavailable.','利用時間は未登録です。','暂无开放时间。'],'건물 정보의 ☆를 눌러 즐겨찾기에 추가하세요.':['Tap ☆ in building details to save a favorite.','建物情報の☆でお気に入りに追加できます。','点击建筑详情中的☆即可收藏。']};
+const navLabels={'도착 시 실내 약도 자동 열기':['Open floor plan on arrival','到着時に館内案内図を開く','到达时自动打开楼层平面图'],'홈':['Home','ホーム','首页'],'즐겨찾기':['Favorites','お気に入り','收藏'],'안내':['Help','使い方','帮助'],'더보기':['More','その他','更多'],'시설':['Facilities','施設','设施'],'운영시간':['Hours','利用時間','开放时间'],'등록된 운영시간이 없습니다.':['Hours unavailable.','利用時間は未登録です。','暂无开放时间。'],'건물 정보의 ☆를 눌러 즐겨찾기에 추가하세요.':['Tap ☆ in building details to save a favorite.','建物情報の☆でお気に入りに追加できます。','点击建筑详情中的☆即可收藏。']};
 for(const [key,labels] of Object.entries(navLabels))['en','ja','zh'].forEach((lang,i)=>UI_TRANSLATIONS[lang][key]=labels[i]);
 const transBase=new Map();
 const revTranslation={};

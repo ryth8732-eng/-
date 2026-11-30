@@ -46,7 +46,7 @@ const plans={
 };
 if(window.frameElement)document.querySelector('header a').hidden=true;
 const plan=plans[new URLSearchParams(location.search).get('b')]||plans.W7;
-const el=id=>document.getElementById(id),svg=el('scene'),angle=el('angle'),place=el('place');
+const el=id=>document.getElementById(id),svg=el('scene'),place=el('place');
 el('title').textContent=document.title=plan.title+' 실내 약도';
 svg.setAttribute('aria-label',document.title);
 
@@ -54,7 +54,6 @@ const locations=[...plan.places,...plan.stairs];
 place.add(new Option('전체 보기',''));
 locations.forEach(([name],i)=>place.add(new Option(name,i)));
 const boardIndex=plan.places.findIndex(([name])=>name.includes('안내판'));
-let topView=false;
 const ext=axis=>plan.base.map(p=>p[axis]);
 const center=[0,1].map(i=>(Math.min(...ext(i))+Math.max(...ext(i)))/2);
 const glyphs={
@@ -92,42 +91,25 @@ el('legend').innerHTML=[...new Set(locations.map(([name])=>facilityType(name)))]
  const [label,color]=categories[type];
  return '<span style="color:'+color+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icon(type)+'</svg>'+label+'</span>';
 }).join('');
+// Keep the orientation of the photographed floor directory.
+const scale=Math.min(...[620,380].map((span,i)=>span/(Math.max(...ext(i))-Math.min(...ext(i)))));
+function point([x,y]){
+ return [350+(x-center[0])*scale,230+(y-center[1])*scale];
+}
 function draw(){
- const a=Number(angle.value)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
- function ground([x,y]){x-=center[0];y-=center[1];return [x*c-y*s,x*s+y*c]}
- const tilt=topView?1:.64, height=topView?0:17;
- const bounds=plan.base.map(ground);
- const scale=Math.min(610/(Math.max(...bounds.map(p=>p[0]))-Math.min(...bounds.map(p=>p[0]))),365/(tilt*(Math.max(...bounds.map(p=>p[1]))-Math.min(...bounds.map(p=>p[1])))));
- function point(p,h=0){const [x,y]=ground(p);return [350+x*scale,236+y*scale*tilt-h]}
- function face(pts,fill,stroke){return '<polygon points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-linejoin="round"/>'}
- let out='';
- if(!topView){
-  plan.base.forEach((p,i)=>{
-   const q=plan.base[(i+1)%plan.base.length];
-   out+=face([point(p,-7),point(q,-7),point(q),point(p)],'#c5c8b5','#a3aa97');
-  });
+ const outline=plan.base.map(p=>point(p).join(',')).join(' ');
+ let out='<polygon points="'+outline+'" fill="#faf7ef" stroke="#81968c" stroke-width="2"/>';
+ for(const wall of plan.walls){
+  const line=wall.map(p=>point(p).join(',')).join(' ');
+  out+='<polyline points="'+line+'" fill="none" stroke="#496657" stroke-width="2.4" stroke-linejoin="round"/>';
  }
- out+=face(plan.base.map(p=>point(p)),'#faf6e9','#b4baa9');
- // Each stair flight is a schematic stack; the board identifies its location.
  for(const [,x,y,w,h] of plan.stairs){
-  const steps=[];
-  for(let n=0;n<5;n++){
-   const front=y+h/2-n*h/5, back=front-h/5, z=topView?0:2*(n+1);
-   const corners=[[x-w/2,front],[x+w/2,front],[x+w/2,back],[x-w/2,back]];
-   const mesh=face(corners.map(p=>point(p,z)),'#f8c684','#955524');
-   const sides=corners.map((p,i)=>{
-    const q=corners[(i+1)%4];
-    return face([point(p),point(q),point(q,z),point(p,z)],'#cf9155','#955524');
-   }).join('');
-   steps.push({depth:ground([x,(front+back)/2])[1],svg:(topView?'':sides)+mesh});
+  const [left,top]=point([x-w/2,y-h/2]);
+  const width=w*scale,height=h*scale;
+  out+='<rect x="'+left+'" y="'+top+'" width="'+width+'" height="'+height+'" fill="#ffdfa8" stroke="#955524"/>';
+  for(let n=1;n<5;n++){
+   out+='<path d="M'+left+' '+(top+n*height/5)+'h'+width+'" stroke="#955524"/>';
   }
-  out+=steps.sort((a,b)=>a.depth-b.depth).map(step=>step.svg).join('');
- }
- const edges=plan.walls.flatMap(line=>line.slice(1).map((q,i)=>[line[i],q])).sort(([p,q],[r,t])=>ground(p)[1]+ground(q)[1]-ground(r)[1]-ground(t)[1]);
- for(const [p,q] of edges){
-  out+=face([point(p),point(q),point(q,height),point(p,height)],'#a8c0b0','#668978');
-  const [x,y]=point(p,height),[u,v]=point(q,height);
-  out+='<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#436a56" stroke-width="2.4"/>';
  }
  const active=place.value;
  const markers=[];
@@ -166,17 +148,13 @@ function draw(){
    const [bx,by]=point(board.slice(1)),[px,py]=point([x,y]);
    const directions=['오른쪽','오른쪽 아래','아래','왼쪽 아래','왼쪽','왼쪽 위','위','오른쪽 위'];
    const direction=directions[(Math.round(Math.atan2(py-by,px-bx)/(Math.PI/4))+8)%8];
-   guide='현재 화면 기준, 안내판에서 '+direction+'에 '+name+' 위치가 표시됩니다.';
+   guide=name+' · 약도에서 안내판 기준 '+direction+'에 있습니다.';
  }
  if(el('picked').textContent!==guide)el('picked').textContent=guide;
- el('view').textContent=topView?'입체로 보기':'위에서 보기';
 }
-angle.oninput=place.onchange=draw;
-el('view').onclick=()=>{topView=!topView;draw()};
-el('reset').onclick=()=>{angle.value=-15;place.value='';topView=false;draw()};
-let drag=null;
-svg.onpointerdown=e=>{drag={x:e.clientX,a:Number(angle.value),index:e.target.closest('[data-place]')?.dataset.place};svg.setPointerCapture(e.pointerId)};
-svg.onpointermove=e=>{if(drag&&Math.abs(e.clientX-drag.x)>3){angle.value=((drag.a+(e.clientX-drag.x)*.5+540)%360)-180;draw()}};
-svg.onpointerup=e=>{if(drag&&Math.abs(e.clientX-drag.x)<4&&drag.index!=null){place.value=drag.index;draw()}drag=null};
-svg.onpointercancel=()=>{drag=null};
+place.onchange=draw;
+svg.onclick=e=>{
+ const marker=e.target.closest('[data-place]');
+ if(marker){place.value=marker.dataset.place;draw();}
+};
 draw();
