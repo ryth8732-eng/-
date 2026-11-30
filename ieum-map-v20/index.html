@@ -220,7 +220,7 @@
   #assistantAnswers p{font-size:14px;line-height:1.5}
   #assistantAnswers button{border:1px solid #b3c7bd;border-radius:8px;background:white;padding:6px 10px;margin-right:6px}
   .departmentLinks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.departmentLinks strong{width:100%;font-size:14px}.departmentLinks a{color:#086740;background:#edf6f1;border-radius:8px;padding:7px 9px;font-size:13px;text-decoration:underline}
-  .sheet:not([data-pane=info]) #sParking,.sheet:not([data-pane=info]) #sClassrooms,.sheet:not([data-pane=info]) #sDepartments{display:none}
+  .sheet:not([data-pane=info]) #indoorLink,.sheet:not([data-pane=info]) #sParking,.sheet:not([data-pane=info]) #sClassrooms,.sheet:not([data-pane=info]) #sDepartments{display:none}
   .parkingRoute{display:block;width:fit-content;padding:9px 12px;margin:6px 0;background:#08794b;color:white;border-radius:9px;font-weight:650;text-decoration:none}
 </style>
 </head>
@@ -293,6 +293,7 @@
   <div id="detailTabs" hidden><button data-pane="info">정보</button><button data-pane="facilities">시설</button><button data-pane="hours">운영시간</button><button id="bookmark" aria-label="즐겨찾기">☆</button></div>
   <div class="desc" id="sDesc" hidden></div>
   <div id="sParking"></div>
+  <a id="indoorLink" class="parkingRoute" hidden></a>
   <div id="sClassrooms"></div>
   <div id="sDepartments"></div>
   <div class="items" id="sItems"></div>
@@ -1179,6 +1180,9 @@ function openSheet(b){
   $('sTitle').textContent=b.name;
   $('sSub').innerHTML = CAMP[b.c] + (p&&me?` · 여기서 직선 <b>${fmtM(dist(me,p))}</b>`:'');
   $('sDesc').innerHTML=esc(b.sum)+(b.alias?`<small>다른 이름: ${esc(b.alias)}</small>`:''); $('sDesc').hidden=!(b.sum||b.alias);
+  const indoor=$('indoorLink');
+  indoor.hidden=!['W7','W13'].includes(b.code);
+  if(!indoor.hidden){indoor.href='indoor.html?b='+b.code;indoor.textContent=(b.code==='W7'?'1층':'2층')+' 3D 실내 약도 열기';}
   const groups=new Map();
   for(const entry of classrooms[b.code]||[]){
     if(!groups.has(entry.url))groups.set(entry.url,{label:entry.source||'학교 자료',rooms:[]});
