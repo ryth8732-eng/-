@@ -667,6 +667,9 @@ const map = L.map('map',{zoomControl:false}).setView(CENTER,17);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const layer = L.layerGroup().addTo(map);
 
+const indoorFloors={W7:'1층',W13:'2층'};
+const indoorUrl=code=>'indoor.html?b='+encodeURIComponent(code);
+let fixAccuracy=Infinity,fixTime=0;
 let me=null, meMarker=null, meCircle=null, follow=true, heading=null;
 let selected=null, target=null, guideLine=null, placing=null, arrived=false;
 
@@ -1181,8 +1184,8 @@ function openSheet(b){
   $('sSub').innerHTML = CAMP[b.c] + (p&&me?` · 여기서 직선 <b>${fmtM(dist(me,p))}</b>`:'');
   $('sDesc').innerHTML=esc(b.sum)+(b.alias?`<small>다른 이름: ${esc(b.alias)}</small>`:''); $('sDesc').hidden=!(b.sum||b.alias);
   const indoor=$('indoorLink');
-  indoor.hidden=!['W7','W13'].includes(b.code);
-  if(!indoor.hidden){indoor.href='indoor.html?b='+b.code;indoor.textContent=(b.code==='W7'?'1층':'2층')+' 3D 실내 약도 열기';}
+  indoor.hidden=!indoorFloors[b.code];
+  if(!indoor.hidden){indoor.href=indoorUrl(b.code);indoor.textContent=indoorFloors[b.code]+' 3D 실내 약도 열기';}
   const groups=new Map();
   for(const entry of classrooms[b.code]||[]){
     if(!groups.has(entry.url))groups.set(entry.url,{label:entry.source||'학교 자료',rooms:[]});
@@ -1338,6 +1341,7 @@ async function startGuide(b){
   dest=f.ll; destSrc=f.src; drawPins(); drawDest();
   if(b.driving){footLinks();$('gMeta').textContent='차량 경로 계산 중…';}
   if(me) map.fitBounds([me,dest],{padding:[110,60],maxZoom:18}); else map.setView(dest,18);
+  if(openIndoorOnArrival())return;
   await makeRoute();
   updateGuide();
 }
@@ -1412,8 +1416,17 @@ $('gInfoBtn').onclick=()=>{ if(!target) return; if(target.isPlace){ if(target.pl
 
 function nearestIdx(pts,p){ let bi=0,bd=Infinity; pts.forEach((q,i)=>{ const d=dist(p,q); if(d<bd){bd=d;bi=i;} }); return [bi,bd]; }
 
+function openIndoorOnArrival(){
+  if(!target || target.driving || !indoorFloors[target.code] || !dest || !me)return false;
+  if(fixAccuracy>20 || Date.now()-fixTime>15000 || dist(me,dest)>=15)return false;
+  const url=indoorUrl(target.code);
+  stopGuide();
+  location.assign(url);
+  return true;
+}
+
 function updateGuide(){
-  if(!target||!dest) return;
+  if(!target||!dest||openIndoorOnArrival()) return;
   if(!me){ $('gDist').textContent='–'; $('gMeta').textContent='현재 위치가 필요합니다 · '+$('gps').textContent; return; }
   if(!route && !routing && Date.now()-lastRouteAt>15000) makeRoute();
   let remain, aim;
@@ -1527,7 +1540,8 @@ map.on('dragstart',()=>{ follow=false; $('btnFollow').classList.remove('on'); })
 if(!('geolocation' in navigator)) $('gps').textContent='GPS 미지원';
 else navigator.geolocation.watchPosition(pos=>{
   me=[pos.coords.latitude,pos.coords.longitude];
-  const acc=Math.round(pos.coords.accuracy);
+  fixAccuracy=pos.coords.accuracy; fixTime=pos.timestamp;
+  const acc=Math.round(fixAccuracy);
   // 나침반 센서가 없으면 걷는 방향(GPS 이동 방향)으로 대신
   if(!hasCompass && pos.coords.heading!=null && !isNaN(pos.coords.heading) && (pos.coords.speed||0)>0.7) heading=pos.coords.heading;
   if(!meMarker){
@@ -1537,7 +1551,7 @@ else navigator.geolocation.watchPosition(pos=>{
   $('gps').textContent='정확도 ±'+acc+'m'; $('gps').className='gps ok';
   if(follow && !target) map.setView(me,Math.max(map.getZoom(),18));
   updateGuide();
-},err=>{ $('gps').textContent = err.code===1?'위치 권한 꺼짐':'GPS 신호 없음'; $('gps').className='gps'; if(!me)updateGuide(); },
+},err=>{ fixTime=0; $('gps').textContent = err.code===1?'위치 권한 꺼짐':'GPS 신호 없음'; $('gps').className='gps'; if(!me)updateGuide(); },
 {enableHighAccuracy:true,maximumAge:3000,timeout:15000});
 
 /* ===== 백업 / 불러오기 ===== */
