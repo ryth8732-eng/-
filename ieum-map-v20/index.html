@@ -223,7 +223,7 @@
   .sheet:not([data-pane=info]) #indoorLink,.sheet:not([data-pane=info]) #sParking,.sheet:not([data-pane=info]) #sClassrooms,.sheet:not([data-pane=info]) #sDepartments{display:none}
   .parkingRoute{display:block;width:fit-content;padding:9px 12px;margin:6px 0;background:#08794b;color:white;border-radius:9px;font-weight:650;text-decoration:none}
 #indoorViewer{border:0;border-radius:15px;padding:0;width:min(960px,96vw);max-width:96vw;background:#edf3ef}#indoorViewer::backdrop{background:#18372bb0}#indoorViewer form{text-align:right;padding:8px 14px}#indoorViewer button{padding:8px 16px;border:1px solid #bbccbf;border-radius:8px;background:white}#indoorViewer iframe{display:block;border:none;width:100%;height:76vh;height:76dvh}
-</style>
+.pin .pin-floor{margin-left:4px;padding:3px 6px;border:1px solid #b7d2c5;border-radius:6px;background:#fff;color:#14583d;font:600 11px system-ui;white-space:nowrap;cursor:pointer}</style>
 </head>
 <body>
 <div id="map"></div>
@@ -709,10 +709,17 @@ function drawPins(){
     const unplaced=!actual;
     const cls=`pin ${b.c}${selected===b.code?' sel':''}${small&&selected!==b.code?' small':''}`;
     const name=esc(b.name);
-    const html=`<div class="${cls}${unplaced?' unplaced':''}" title="${unplaced?'임시 배치 · 실제 위치 아님':name}"><div class="lb"><span class="cd">${esc(b.code)}</span><span class="nmx">${name}</span>${unplaced?'<span class="pending">?</span>':''}</div><div class="tail"></div></div>`;
+    const floorButton=b.code==='W7'?'<button type="button" class="pin-floor" aria-label="우송관 1층 실내 약도">1층 약도</button>':'';
+    const html=`<div class="${cls}${unplaced?' unplaced':''}" title="${unplaced?'임시 배치 · 실제 위치 아님':name}"><div class="lb"><span class="cd">${esc(b.code)}</span><span class="nmx">${name}</span>${unplaced?'<span class="pending">?</span>':''}${floorButton}</div><div class="tail"></div></div>`;
     const m=L.marker(p,{icon:L.divIcon({className:'',html,iconSize:[0,0]}),zIndexOffset:selected===b.code?900:unplaced?300:0});
     m.on('click',()=>openSheet(b));
     m.addTo(layer);
+    const floorControl=m.getElement()?.querySelector('.pin-floor');
+    if(floorControl){
+      L.DomEvent.disableClickPropagation(floorControl);
+      floorControl.addEventListener('click',()=>showIndoorViewer(indoorUrl(b.code)));
+      floorControl.addEventListener('keydown',event=>event.stopPropagation());
+    }
   });
 }
 map.on('zoomend',drawPins);
