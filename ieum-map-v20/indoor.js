@@ -2,6 +2,14 @@
 const plans={
  W7:{
   title:'우송관 · 1층',
+  // Door symbols visibly marked on the board; positions use its photograph coordinates.
+  doors:[
+   ['학생종합서비스센터 위쪽 양개문',431,586,'학생종합서비스센터'],
+   ['중앙 복도 왼쪽 양개문',249,503],
+   ['중앙 복도 오른쪽 양개문',592,526],
+   ['하단 복도 왼쪽 양개문',322,894],
+   ['하단 복도 오른쪽 양개문',497,904]
+  ],
   base:[[171,391],[675,419],[650,935],[566,940],[556,967],[419,945],[209,931],[210,911],[166,905]],
   walls:[
    [[172,390],[220,392],[220,438],[173,438],[173,485],[219,487],[219,396],[307,401],[308,478],[225,474]],
@@ -21,6 +29,7 @@ const plans={
  },
  W13:{
   title:'우송타워 · 2층',
+  doors:[['안내판 앞 2층 출입구',425,897]],
   base:[[104,750],[127,572],[360,585],[391,567],[463,570],[462,594],[485,594],[494,550],[511,536],[786,415],[916,772],[744,837],[693,854],[530,884],[467,907],[424,901],[397,882],[373,891],[312,859]],
   walls:[
    [[127,572],[363,585]],[[128,574],[146,640],[129,680],[174,704]],[[195,576],[199,607],[270,618],[273,697],[322,704],[315,583]],
@@ -38,8 +47,10 @@ const plan=plans[new URLSearchParams(location.search).get('b')]||plans.W7;
 const el=id=>document.getElementById(id),svg=el('scene'),angle=el('angle'),place=el('place');
 el('title').textContent=document.title=plan.title+' 실내 약도';
 svg.setAttribute('aria-label',document.title);
+const doorStart=plan.places.length;
+const locations=[...plan.places,...plan.doors];
 place.add(new Option('전체 보기',''));
-plan.places.forEach(([name],i)=>place.add(new Option(name,i)));
+locations.forEach(([name],i)=>place.add(new Option(name,i)));
 const boardIndex=plan.places.findIndex(([name])=>name.includes('안내판'));
 let topView=false;
 const ext=axis=>plan.base.map(p=>p[axis]);
@@ -60,12 +71,18 @@ function draw(){
   out+='<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#436a56" stroke-width="2.4"/>';
  }
  const active=place.value;
- plan.places.forEach(([name,x,y],i)=>{
+ locations.forEach(([name,x,y],i)=>{
   const [u,v]=point([x,y]), on=active===String(i);
+  if(i>=doorStart){
+   const associated=plan.doors[i-doorStart][3];
+   const highlight=on || (associated && plan.places[Number(active)]?.[0]===associated && active!=='');
+   out+='<g data-place="'+i+'" transform="translate('+u+' '+v+')" style="cursor:pointer"><title>'+name+'</title><rect x="-10" y="-12" width="20" height="24" rx="4" fill="'+(highlight?'#f9d397':'#fff')+'" stroke="#664389"/><path d="M-5 7V-7H5V7 M-5 -7L1 -4V8L-5 6" fill="none" stroke="#664389" stroke-width="1.7"/></g>';
+   return;
+  }
   if(i===boardIndex)out+='<circle cx="'+u+'" cy="'+v+'" r="10" fill="white" stroke="#1763a6" stroke-width="3"/>';
   out+='<g data-place="'+i+'" style="cursor:pointer"><title>'+name+'</title><circle cx="'+u+'" cy="'+v+'" r="13" fill="transparent"/><circle cx="'+u+'" cy="'+v+'" r="'+(on?7:4)+'" stroke="white" stroke-width="2" fill="'+(on?'#d26922':'#08734e')+'"/></g>';
  });
- plan.places.forEach(([name,x,y],i)=>{
+ locations.forEach(([name,x,y],i)=>{
   if(active!==String(i)&&i!==boardIndex&&!(active===''&&i<2))return;
   const [u,v]=point([x,y]);out+='<text class="label" x="'+Math.min(580,Math.max(120,u))+'" y="'+(v-12)+'" pointer-events="none">'+name+'</text>';
  });
@@ -74,11 +91,12 @@ function draw(){
  let guide='파란 고리는 현장 안내판 위치입니다. 찾으려는 시설을 선택하세요.';
  if(active===String(boardIndex))guide='파란 고리가 현장 안내판 위치입니다.';
  else if(active!==''){
-   const [name,x,y]=plan.places[Number(active)];
+   const [name,x,y]=locations[Number(active)];
    const [bx,by]=point(board.slice(1)),[px,py]=point([x,y]);
    const directions=['오른쪽','오른쪽 아래','아래','왼쪽 아래','왼쪽','왼쪽 위','위','오른쪽 위'];
    const direction=directions[(Math.round(Math.atan2(py-by,px-bx)/(Math.PI/4))+8)%8];
-   guide='현재 화면 기준, 안내판에서 '+direction+'에 '+name+' 시설이 있습니다. 주황색 점으로 표시됩니다.';
+   guide='현재 화면 기준, 안내판에서 '+direction+'에 '+name+' 위치가 표시됩니다.';
+   if(plan.doors.some(door=>door[3]===name))guide+=' 연결된 출입문 기호도 강조했습니다.';
  }
  if(el('picked').textContent!==guide)el('picked').textContent=guide;
  el('view').textContent=topView?'입체로 보기':'위에서 보기';
