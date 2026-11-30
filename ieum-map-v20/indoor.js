@@ -2,13 +2,10 @@
 const plans={
  W7:{
   title:'우송관 · 1층',
-  // Door symbols visibly marked on the board; positions use its photograph coordinates.
-  doors:[
-   ['학생종합서비스센터 위쪽 양개문',431,586,'학생종합서비스센터'],
-   ['중앙 복도 왼쪽 양개문',249,503],
-   ['중앙 복도 오른쪽 양개문',592,526],
-   ['하단 복도 왼쪽 양개문',322,894],
-   ['하단 복도 오른쪽 양개문',497,904]
+  stairs:[
+   ['중앙 복도 계단',387,548,22,34],
+   ['안내도 왼쪽 아래 계단',197,891,23,31],
+   ['안내도 오른쪽 아래 계단',635,907,24,33]
   ],
   base:[[171,391],[675,419],[650,935],[566,940],[556,967],[419,945],[209,931],[210,911],[166,905]],
   walls:[
@@ -29,7 +26,12 @@ const plans={
  },
  W13:{
   title:'우송타워 · 2층',
-  doors:[['안내판 앞 2층 출입구',425,897]],
+  stairs:[
+   ['베이커리 실습실 옆 계단',237,645,18,22],
+   ['주차장 쪽 계단',573,661,19,23],
+   ['안내판 오른쪽 계단',476,878,20,24],
+   ['주차장 아래쪽 계단',596,876,20,24]
+  ],
   base:[[104,750],[127,572],[360,585],[391,567],[463,570],[462,594],[485,594],[494,550],[511,536],[786,415],[916,772],[744,837],[693,854],[530,884],[467,907],[424,901],[397,882],[373,891],[312,859]],
   walls:[
    [[127,572],[363,585]],[[128,574],[146,640],[129,680],[174,704]],[[195,576],[199,607],[270,618],[273,697],[322,704],[315,583]],
@@ -47,8 +49,8 @@ const plan=plans[new URLSearchParams(location.search).get('b')]||plans.W7;
 const el=id=>document.getElementById(id),svg=el('scene'),angle=el('angle'),place=el('place');
 el('title').textContent=document.title=plan.title+' 실내 약도';
 svg.setAttribute('aria-label',document.title);
-const doorStart=plan.places.length;
-const locations=[...plan.places,...plan.doors];
+
+const locations=[...plan.places,...plan.stairs];
 place.add(new Option('전체 보기',''));
 locations.forEach(([name],i)=>place.add(new Option(name,i)));
 const boardIndex=plan.places.findIndex(([name])=>name.includes('안내판'));
@@ -56,6 +58,7 @@ let topView=false;
 const ext=axis=>plan.base.map(p=>p[axis]);
 const center=[0,1].map(i=>(Math.min(...ext(i))+Math.max(...ext(i)))/2);
 const glyphs={
+ stairs:'M2 19h6v-5h5V9h5V4h4',
  service:'M2 15h20 M5 15v5m14-5v5 M8 12q4-6 8 0 M14 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  info:'M12 10v8m-3 0h6 M12 6v1',
  lift:'M3 4h18v16H3z M8 16V8m-3 3 3-3 3 3 M16 8v8m-3-3 3 3 3-3',
@@ -67,6 +70,7 @@ const glyphs={
  bread:'M5 12c-5-2-3-8 2-8h10c5 0 7 6 2 8v7H5z M9 8l1 3m4-3 1 3'
 };
 function facilityType(name){
+ if(name.includes('계단'))return 'stairs';
  if(name.includes('안내판'))return 'board';
  if(name.includes('승강기'))return 'lift';
  if(name.includes('장애인'))return 'accessible';
@@ -76,18 +80,18 @@ function facilityType(name){
  if(/베이커리|제빵/.test(name))return 'bread';
  return name==='안내실'?'info':'service';
 }
-// Remove only the section of each wall inside a mapped doorway.
-function openWall(p,q,door){
- const [,x,y]=door, dx=q[0]-p[0],dy=q[1]-p[1], length=dx*dx+dy*dy;
- if(!length)return [];
- const t=((x-p[0])*dx+(y-p[1])*dy)/length;
- const distance=Math.hypot(p[0]+t*dx-x,p[1]+t*dy-y);
- if(distance>=13)return [[p,q]];
- const span=Math.sqrt((169-distance*distance)/length);
- const at=n=>[p[0]+n*dx,p[1]+n*dy];
- return [[0,Math.min(1,t-span)],[Math.max(0,t+span),1]]
-  .filter(([a,b])=>b>a).map(([a,b])=>[at(a),at(b)]);
+const categories={
+ stairs:['계단','#9b4b12'],lift:['승강기','#574293'],accessible:['장애인 화장실','#1c6181'],
+ wc:['화장실','#1c6181'],board:['안내판','#1759a0'],parking:['주차장','#1759a0'],
+ info:['안내실','#136247'],service:['학생 서비스','#136247'],cook:['조리실습실','#884527'],bread:['제빵실습실','#884527']
+};
+function icon(type){
+ return '<path d="'+glyphs[type]+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
 }
+el('legend').innerHTML=[...new Set(locations.map(([name])=>facilityType(name)))].map(type=>{
+ const [label,color]=categories[type];
+ return '<span style="color:'+color+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+icon(type)+'</svg>'+label+'</span>';
+}).join('');
 function draw(){
  const a=Number(angle.value)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
  function ground([x,y]){x-=center[0];y-=center[1];return [x*c-y*s,x*s+y*c]}
@@ -96,37 +100,58 @@ function draw(){
  const scale=Math.min(610/(Math.max(...bounds.map(p=>p[0]))-Math.min(...bounds.map(p=>p[0]))),365/(tilt*(Math.max(...bounds.map(p=>p[1]))-Math.min(...bounds.map(p=>p[1])))));
  function point(p,h=0){const [x,y]=ground(p);return [350+x*scale,236+y*scale*tilt-h]}
  function face(pts,fill,stroke){return '<polygon points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-linejoin="round"/>'}
- let out=face(plan.base.map(p=>point(p)),'#faf6e9','#b4baa9');
- const edges=plan.walls.flatMap(line=>line.slice(1).flatMap((q,i)=>plan.doors.reduce((parts,door)=>parts.flatMap(([p,r])=>openWall(p,r,door)),[[line[i],q]]))).sort(([p,q],[r,t])=>ground(p)[1]+ground(q)[1]-ground(r)[1]-ground(t)[1]);
+ let out='';
+ if(!topView){
+  plan.base.forEach((p,i)=>{
+   const q=plan.base[(i+1)%plan.base.length];
+   out+=face([point(p,-7),point(q,-7),point(q),point(p)],'#c5c8b5','#a3aa97');
+  });
+ }
+ out+=face(plan.base.map(p=>point(p)),'#faf6e9','#b4baa9');
+ // Each stair flight is a schematic stack; the board identifies its location.
+ for(const [,x,y,w,h] of plan.stairs){
+  const steps=[];
+  for(let n=0;n<5;n++){
+   const front=y+h/2-n*h/5, back=front-h/5, z=topView?0:2*(n+1);
+   const corners=[[x-w/2,front],[x+w/2,front],[x+w/2,back],[x-w/2,back]];
+   const mesh=face(corners.map(p=>point(p,z)),'#f8c684','#955524');
+   const sides=corners.map((p,i)=>{
+    const q=corners[(i+1)%4];
+    return face([point(p),point(q),point(q,z),point(p,z)],'#cf9155','#955524');
+   }).join('');
+   steps.push({depth:ground([x,(front+back)/2])[1],svg:(topView?'':sides)+mesh});
+  }
+  out+=steps.sort((a,b)=>a.depth-b.depth).map(step=>step.svg).join('');
+ }
+ const edges=plan.walls.flatMap(line=>line.slice(1).map((q,i)=>[line[i],q])).sort(([p,q],[r,t])=>ground(p)[1]+ground(q)[1]-ground(r)[1]-ground(t)[1]);
  for(const [p,q] of edges){
   out+=face([point(p),point(q),point(q,height),point(p,height)],'#a8c0b0','#668978');
   const [x,y]=point(p,height),[u,v]=point(q,height);
   out+='<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#436a56" stroke-width="2.4"/>';
  }
  const active=place.value;
- const markers=locations.map(([,x,y])=>point([x,y]));
- // Keep the tower entrance and the adjacent board individually selectable.
- if(plan===plans.W13){
-  const [x,y]=markers[boardIndex];
-  markers[boardIndex]=[x+24,y+21];
-  out+='<path d="M'+x+' '+y+'l24 21" stroke="#1763a6" stroke-width="2"/>';
- }
+ const markers=[];
+ const radius=svg.clientWidth<500?18:14;
  locations.forEach(([name,x,y],i)=>{
-  const [u,v]=markers[i], on=active===String(i);
-  const group='<g data-place="'+i+'" transform="translate('+u+' '+v+')" style="cursor:pointer"><title>'+name+'</title>';
-  if(i>=doorStart){
-   const linked=active!=='' && plan.doors[i-doorStart][3]===locations[Number(active)][0];
-   const double=name.includes('양개문');
-   // Schematic door symbol follows the projected wall tangent. The arch
-   // identifies a door and does not encode its real swing direction.
-   const [rx,ry]=point([x+15,y+(double?1:-3)]);
-   const rotation=Math.atan2(ry-v,rx-u)*180/Math.PI;
-   const symbol=double?'M-12 2v-12a12 12 0 0 1 12 12 12 12 0 0 1 12-12V2':'M-10 3v-18A18 18 0 0 1 8 3';
-   out+=group+'<g transform="rotate('+rotation+')"><rect x="-15" y="-17" width="30" height="24" rx="4" fill="'+(on||linked?'#ffda97':'#fff7ff')+'" stroke="#794094" stroke-dasharray="2 3"/><path d="'+symbol+'" stroke="#672888" stroke-width="2.5" fill="none"/></g></g>';
-   return;
+  const type=facilityType(name),color=categories[type][1];
+  const [anchorX,anchorY]=point([x,y]);
+  let u=anchorX,v=anchorY;
+  // Keep badges clear of each other and leave the stair treads visible.
+  let found=false;
+  for(let ring=type==='stairs'?1:0;!found;ring++){
+   for(let k=0;k<12;k++){
+    const theta=(k/6-.5)*Math.PI;
+    u=anchorX+ring*(radius+9)*Math.cos(theta);
+    v=anchorY+ring*(radius+9)*Math.sin(theta);
+    if(u<radius||u>700-radius||v<radius||v>460-radius)continue;
+    if(markers.every(([mx,my])=>Math.hypot(mx-u,my-v)>=2*radius+2)){found=true;break;}
+   }
   }
-  const color=i===boardIndex?'#1763a6':'#126449';
-  out+=group+'<circle r="12" fill="'+(on?'#ffda97':'white')+'" stroke="'+color+'" stroke-width="2"/><path transform="translate(-9,-9) scale(.75)" d="'+glyphs[facilityType(name)]+'" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>';
+  markers.push([u,v]);
+  if(Math.hypot(u-anchorX,v-anchorY)>1){
+   out+='<path d="M'+anchorX+' '+anchorY+'L'+u+' '+v+'" stroke="'+color+'" stroke-width="1.5" pointer-events="none"/>';
+  }
+  out+='<g data-place="'+i+'" transform="translate('+u+' '+v+')" style="cursor:pointer;color:'+color+'"><title>'+name+'</title><circle r="'+radius+'" fill="'+(active===String(i)?'#ffe1a2':'white')+'" stroke="currentColor" stroke-width="2"/><g transform="scale('+radius/15+') translate(-12,-12)">'+icon(type)+'</g></g>';
  });
  if(active!==''){
   const [u,v]=markers[Number(active)];
@@ -134,15 +159,14 @@ function draw(){
  }
  svg.innerHTML=out;
  const board=plan.places[boardIndex];
- let guide='파란 안내판 아이콘는 현장 안내판 위치입니다. 찾으려는 시설을 선택하세요.';
- if(active===String(boardIndex))guide='파란 안내판 아이콘가 현장 안내판 위치입니다.';
+ let guide='파란 안내판 아이콘은 현장 안내판 위치입니다. 찾으려는 시설을 선택하세요.';
+ if(active===String(boardIndex))guide='파란 안내판 아이콘이 현장 안내판 위치입니다.';
  else if(active!==''){
    const [name,x,y]=locations[Number(active)];
    const [bx,by]=point(board.slice(1)),[px,py]=point([x,y]);
    const directions=['오른쪽','오른쪽 아래','아래','왼쪽 아래','왼쪽','왼쪽 위','위','오른쪽 위'];
    const direction=directions[(Math.round(Math.atan2(py-by,px-bx)/(Math.PI/4))+8)%8];
    guide='현재 화면 기준, 안내판에서 '+direction+'에 '+name+' 위치가 표시됩니다.';
-   if(plan.doors.some(door=>door[3]===name))guide+=' 연결된 출입문 기호도 강조했습니다.';
  }
  if(el('picked').textContent!==guide)el('picked').textContent=guide;
  el('view').textContent=topView?'입체로 보기':'위에서 보기';
