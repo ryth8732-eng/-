@@ -126,7 +126,11 @@ const [mapWidth,mapHeight]=plan===plans.W7?[490,560]:[700,460];
 svg.setAttribute('viewBox',[0,0,mapWidth,mapHeight].join(' '));
 const scale=Math.min(...[mapWidth-80,mapHeight-80].map((span,i)=>span/(Math.max(...ext(i))-Math.min(...ext(i)))));
 function point([x,y]){
- return [mapWidth/2+(x-center[0])*scale,mapHeight/2+(y-center[1])*scale];
+ const dx=x-center[0],dy=y-center[1];
+ // The photographed W7 drawing slopes downward to the right and narrows on the right edge.
+ const correctedX=plan===plans.W7?dx+dy*.029:dx;
+ const correctedY=plan===plans.W7?dy-dx*.056:dy;
+ return [mapWidth/2+correctedX*scale,mapHeight/2+correctedY*scale];
 }
 function draw(){
  const outline=plan.base.map(p=>point(p).join(',')).join(' ');

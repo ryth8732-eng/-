@@ -670,7 +670,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,att
 const layer = L.layerGroup().addTo(map);
 
 const indoorFloors={W7:'1층',W13:'2층'};
-const indoorUrl=code=>'indoor.html?b='+encodeURIComponent(code)+'&v=flat-plan-4';
+const indoorUrl=code=>'indoor.html?b='+encodeURIComponent(code)+'&v=flat-plan-5';
 const autoIndoor=$('autoIndoor'),indoorViewer=$('indoorViewer');
 try{autoIndoor.checked=localStorage.getItem('wsu-auto-indoor')!=='off'}catch(e){}
 autoIndoor.onchange=()=>{
