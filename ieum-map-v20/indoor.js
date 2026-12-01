@@ -79,6 +79,11 @@ if(plan.areas){
 const locations=[...plan.places,...plan.stairs];
 place.add(new Option('전체 보기',''));
 locations.forEach(([name],i)=>place.add(new Option(name,i)));
+const academicOffice=plan===plans.W7;
+if(academicOffice){
+ place.add(new Option('교무처 (1층)', 'academic-office'));
+ if(new URLSearchParams(location.search).get('facility')==='academic-office')place.value='academic-office';
+}
 const boardIndex=plan.places.findIndex(([name])=>name.includes('안내판'));
 const ext=axis=>plan.base.map(p=>p[axis]);
 const center=[0,1].map(i=>(Math.min(...ext(i))+Math.max(...ext(i)))/2);
@@ -145,7 +150,8 @@ function draw(){
    out+='<path d="M'+left+' '+(top+n*height/5)+'h'+width+'" stroke="#955524"/>';
   }
  }
- const active=place.value;
+ const officeSelected=academicOffice&&place.value==='academic-office';
+ const active=officeSelected?'':place.value;
  const markers=[];
  const radius=svg.clientWidth<500?18:14;
  locations.forEach(([name,x,y],i)=>{
@@ -191,6 +197,7 @@ function draw(){
    const direction=directions[(Math.round(Math.atan2(py-by,px-bx)/(Math.PI/4))+8)%8];
    guide=name+' · 약도에서 안내판 기준 '+direction+'에 있습니다.';
  }
+ if(officeSelected)guide='교무처 · 서캠퍼스 우송관(W7) 1층. 호실은 1층 안내실에서 확인해 주세요.';
  if(el('picked').textContent!==guide)el('picked').textContent=guide;
 }
 place.onchange=draw;
