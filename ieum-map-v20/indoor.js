@@ -129,6 +129,19 @@ const scale=Math.min(...[mapWidth-80,mapHeight-80].map((span,i)=>span/(Math.max(
 function point([x,y]){
  return [mapWidth/2+(x-center[0])*scale,mapHeight/2+(y-center[1])*scale];
 }
+let indoorPosition=null;
+let settingPosition=false;
+const setPosition=el('setPosition'),clearPosition=el('clearPosition');
+setPosition.hidden=!academicOffice;
+setPosition.onclick=()=>{
+ settingPosition=!settingPosition;
+ draw();
+};
+clearPosition.onclick=()=>{
+ indoorPosition=null;
+ settingPosition=false;
+ draw();
+};
 function draw(){
  const outline=plan.base.map(p=>point(p).join(',')).join(' ');
  let out='<polygon points="'+outline+'" fill="#faf7ef" stroke="#81968c" stroke-width="2"/>';
@@ -186,7 +199,13 @@ function draw(){
   const [u,v]=markers[Number(active)];
   out+='<text class="label" x="'+Math.min(mapWidth-120,Math.max(120,u))+'" y="'+(v-22)+'" pointer-events="none">'+locations[Number(active)][0]+'</text>';
  }
+ if(indoorPosition){
+  const [x,y]=indoorPosition;
+  out+='<g pointer-events="none"><circle cx="'+x+'" cy="'+y+'" r="15" fill="#2178e4" opacity=".25"/><circle cx="'+x+'" cy="'+y+'" r="8" fill="#176cdd" stroke="white" stroke-width="3"/><text class="label" x="'+x+'" y="'+(y-20)+'">내 위치</text></g>';
+ }
  svg.innerHTML=out;
+ setPosition.setAttribute('aria-pressed',String(settingPosition));
+ clearPosition.hidden=!indoorPosition;
  const board=plan.places[boardIndex];
  let guide='파란 안내판 아이콘은 현장 안내판 위치입니다. 찾으려는 시설을 선택하세요.';
  if(active===String(boardIndex))guide='파란 안내판 아이콘이 현장 안내판 위치입니다.';
@@ -198,10 +217,23 @@ function draw(){
    guide=name+' · 약도에서 안내판 기준 '+direction+'에 있습니다.';
  }
  if(officeSelected)guide='교무처 · 서캠퍼스 우송관(W7) 1층. 호실은 1층 안내실에서 확인해 주세요.';
+ if(settingPosition)guide='약도에서 지금 서 있는 곳을 눌러 주세요.';
  if(el('picked').textContent!==guide)el('picked').textContent=guide;
 }
 place.onchange=draw;
 svg.onclick=e=>{
+ if(settingPosition){
+  const screen=svg.getScreenCTM();
+  if(!screen)return;
+  const {x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(screen.inverse());
+  const floor=svg.querySelector('polygon');
+  if(!floor?.isPointInFill(new DOMPoint(x,y)))return;
+  indoorPosition=[x,y];
+  settingPosition=false;
+  draw();
+  return;
+ }
+
  const marker=e.target.closest('[data-place],[data-area]');
  if(marker){place.value=marker.dataset.place??marker.dataset.area;draw();}
 };
